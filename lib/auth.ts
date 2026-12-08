@@ -1,0 +1,7 @@
+import {cookies} from "next/headers";import {SignJWT,jwtVerify} from "jose";import {ObjectId} from "mongodb";import {getDb} from "@/lib/mongodb";
+const secret=()=>new TextEncoder().encode(process.env.JWT_SECRET||"");
+export type SessionUser={id:string;email:string;name:string};
+export async function issueSession(user:SessionUser){if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)throw new Error("JWT_SECRET must be at least 32 characters");const token=await new SignJWT({email:user.email,name:user.name}).setProtectedHeader({alg:"HS256"}).setSubject(user.id).setIssuedAt().setExpirationTime("7d").sign(secret());cookies().set("tripsplit_session",token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*7});}
+export async function getSession():Promise<SessionUser|null>{try{const token=cookies().get("tripsplit_session")?.value;if(!token)return null;const {payload}=await jwtVerify(token,secret());if(!payload.sub)return null;return{id:payload.sub,email:String(payload.email||""),name:String(payload.name||"")}}catch{return null}}
+export async function requireUser(){const user=await getSession();if(!user)throw new Error("UNAUTHORIZED");return user}
+export async function requireTripMember(tripId:string,userId:string){const db=await getDb();const trip=await db.collection("trips").findOne({_id:new ObjectId(tripId),"members.userId":userId});if(!trip)throw new Error("Trip not found or access denied");return trip}

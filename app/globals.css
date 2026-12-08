@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@tailwind base; @tailwind components; @tailwind utilities;
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f7f8f5;color:#18221f;font-family:'DM Sans',sans-serif}h1,h2,h3,h4{font-family:'Manrope',sans-serif;letter-spacing:-.035em}button,input,select,textarea{font:inherit}.glass{background:rgba(255,255,255,.78);backdrop-filter:blur(14px)}.panel{background:white;border:1px solid #e9eee9;border-radius:20px;box-shadow:0 10px 35px rgba(23,45,35,.045)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:11px 16px;font-weight:700;transition:.2s}.btn-primary{background:#1d5b48;color:white}.btn-primary:hover{background:#164735;transform:translateY(-1px)}.btn-light{background:#edf4ef;color:#1d5b48}.field{width:100%;border:1px solid #e2e9e3;border-radius:11px;padding:11px 12px;background:#fff;outline:none}.field:focus{border-color:#4d9a7a;box-shadow:0 0 0 3px #dff4e9}.muted{color:#7d8981}.pill{border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;background:#eaf4ed;color:#28664f}.navitem{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;color:#68766e;font-weight:600}.navitem.active,.navitem:hover{background:#eaf4ed;color:#1d5b48}
+
+/* Workspace layout */
+.trip-card{display:flex;align-items:center;gap:12px;min-width:0;padding:16px 14px 16px 17px;background:#fff;border:1px solid #e5ebe6;border-radius:16px;box-shadow:0 5px 18px rgba(23,45,35,.035);transition:border-color .18s,box-shadow .18s,transform .18s}
+.trip-card:hover{border-color:#b9d4c2;box-shadow:0 9px 24px rgba(23,45,35,.07);transform:translateY(-1px)}
+.trip-card-active{border-color:#4b9875;background:#f3faf5;box-shadow:0 0 0 2px rgba(75,152,117,.10)}
+.icon-danger{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #f3d9d9;border-radius:11px;background:#fff7f7;color:#b74343;transition:background .18s}
+.icon-danger:hover{background:#feecec}
+.icon-danger:disabled{opacity:.5;cursor:not-allowed}

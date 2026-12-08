@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";export function apiError(error:unknown){const message=error instanceof Error?error.message:"Unexpected server error";const status=message==="UNAUTHORIZED"?401:message.includes("access denied")||message==="Trip not found"?403:400;return NextResponse.json({error:message},{status})}
