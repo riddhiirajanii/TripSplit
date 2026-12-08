@@ -1,1 +1,108 @@
-import {NextRequest,NextResponse} from "next/server";import {createHash} from "crypto";import {getDb} from "@/lib/mongodb";import {requireUser} from "@/lib/auth";import {apiError} from "@/lib/http";export async function POST(req:NextRequest){try{const u=await requireUser();const {token}=await req.json();const hash=createHash("sha256").update(String(token||"")).digest("hex");const db=await getDb();const inv=await db.collection("invites").findOneAndUpdate({tokenHash:hash,redeemedAt:null,revokedAt:null,expiresAt:{$gt:new Date()}},{$set:{redeemedAt:new Date(),redeemedBy:u.id}},{returnDocument:"before"});if(!inv)return NextResponse.json({error:"Invitation is invalid, expired or already used"},{status:400});const c=db.collection("trips");const trip=await c.findOne({_id:inv.tripId});if(!trip)return NextResponse.json({error:"Trip no longer exists"},{status:404});await c.updateOne({_id:trip._id,"members.userId":{$ne:u.id}},{$push:{members:{userId:u.id,name:u.name,email:u.email,role:"member",status:"active",joinedAt:new Date()}},$set:{updatedAt:new Date()}});const redeemed=await db.collection("invites").updateOne({_id:inv._id,redeemedAt:null},{$set:{redeemedAt:new Date(),redeemedBy:u.id}});if(!redeemed.modifiedCount)return NextResponse.json({error:"Invite was already used"},{status:409});return NextResponse.json({tripId:trip._id.toString()})}catch(e){return apiError(e)}}
+export const runtime = "nodejs";
+import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "crypto";
+import { getDb, mongoUpdate } from "@/lib/mongodb";
+import { requireUser } from "@/lib/auth";
+import { apiError } from "@/lib/http";
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await requireUser();
+    const { token } = await req.json();
+
+    if (!token || typeof token !== "string") {
+      return NextResponse.json({ error: "Invitation token is required" }, { status: 400 });
+    }
+
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const db = await getDb();
+    const invites = db.collection("invites");
+    const trips = db.collection("trips");
+
+    const invitation = await invites.findOne({
+      tokenHash,
+      redeemedAt: null,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!invitation) {
+      return NextResponse.json(
+        { error: "Invitation is invalid, expired or already used" },
+        { status: 400 }
+      );
+    }
+
+    const trip = await trips.findOne({ _id: invitation.tripId });
+    if (!trip) {
+      return NextResponse.json({ error: "Trip no longer exists" }, { status: 404 });
+    }
+
+    const existingMember = trip.members.find((m: any) => m.userId === user.id);
+    if (existingMember && existingMember.status === "active") {
+      return NextResponse.json({
+        success: true,
+        tripId: trip._id.toString(),
+      });
+    }
+
+    // Claim the one-time invitation atomically. Only one request can win.
+    const claimed = await invites.findOneAndUpdate(
+      {
+        _id: invitation._id,
+        tokenHash,
+        redeemedAt: null,
+        revokedAt: null,
+        expiresAt: { $gt: new Date() },
+      },
+      mongoUpdate({
+        $set: {
+          redeemedAt: new Date(),
+          redeemedBy: user.id,
+        },
+      }),
+      { returnDocument: "before" }
+    );
+
+    if (!claimed) {
+      return NextResponse.json({ error: "Invitation was already used" }, { status: 409 });
+    }
+
+    if (existingMember) {
+      await trips.updateOne(
+        { _id: trip._id, "members.userId": user.id },
+        mongoUpdate({
+          $set: {
+            "members.$.status": "active",
+            "members.$.leftAt": null,
+            updatedAt: new Date(),
+          },
+        })
+      );
+    } else {
+      const member = {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        role: "member",
+        status: "active",
+        joinedAt: new Date(),
+      };
+
+      await trips.updateOne(
+        { _id: trip._id, "members.userId": { $ne: user.id } },
+        mongoUpdate({
+          $push: { members: member },
+          $set: { updatedAt: new Date() },
+        })
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      tripId: trip._id.toString(),
+    });
+  } catch (error) {
+    return apiError(error);
+  }
+}

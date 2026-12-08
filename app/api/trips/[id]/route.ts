@@ -1,3 +1,4 @@
+export const runtime = "nodejs";
 import {NextRequest,NextResponse} from "next/server";import {ObjectId} from "mongodb";import {getDb} from "@/lib/mongodb";import {requireUser} from "@/lib/auth";import {apiError} from "@/lib/http";export async function GET(_r:NextRequest,{params}:{params:{id:string}}){try{const u=await requireUser();if(!ObjectId.isValid(params.id))return NextResponse.json({error:"Invalid trip id"},{status:400});const t=await (await getDb()).collection("trips").findOne({_id:new ObjectId(params.id),"members.userId":u.id});if(!t)return NextResponse.json({error:"Trip not found or access denied"},{status:404});return NextResponse.json({trip:{...t,_id:t._id.toString()}})}catch(e){return apiError(e)}}
 export async function DELETE(_r:NextRequest,{params}:{params:{id:string}}){
   try{

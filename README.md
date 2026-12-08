@@ -64,3 +64,13 @@ Equal splits are computed in integer cents, with remainder cents distributed det
 - Email verification/password reset and OAuth are not included.
 - MongoDB Atlas free-tier quotas and network access rules still apply; MongoDB is not unlimited.
 - Concurrent route edits use last-write-wins; implement optimistic versioning/transactions if simultaneous edits are expected.
+
+
+## Build and deployment notes
+
+- Install dependencies with `npm install`.
+- Copy `.env.example` to `.env.local` for local development and fill in the values.
+- Set `MONGODB_URI`, `MONGODB_DB`, `JWT_SECRET`, and `NEXT_PUBLIC_APP_URL` in your hosting provider's environment settings.
+- `node_modules`, `.next`, and local environment files are excluded by `.gitignore`; do not commit database credentials.
+- MongoDB update operator typing is handled centrally by `mongoUpdate` in `lib/mongodb.ts` so nested array updates in API routes use one compatibility adapter.
+- MongoDB connection initialization is lazy, so a production build does not require database secrets at compile time. The variables are required when a database-backed route runs.
